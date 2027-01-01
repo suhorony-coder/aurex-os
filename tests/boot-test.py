@@ -63,7 +63,8 @@ def run(mode, iso, out, timeout):
             time.sleep(2)
             lines = serial.read_text(errors="replace").splitlines()
             # Press Enter while a boot menu may be waiting; stop once the guest talks.
-            if enters and not lines and time.time() - start > enters[0]:
+            guest_started = any("AUREX-SELFTEST " in line for line in lines)
+            if enters and not guest_started and time.time() - start > enters[0]:
                 enters.pop(0)
                 monitor(sock, "sendkey ret")
             for line in lines:
