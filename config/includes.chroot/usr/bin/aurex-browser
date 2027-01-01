@@ -1,0 +1,6 @@
+#!/bin/sh
+# Opens Google Chrome if installed, otherwise offers to install it.
+if command -v google-chrome-stable >/dev/null 2>&1; then
+  exec google-chrome-stable "$@"
+fi
+exec xfce4-terminal --title="Install Google Chrome" -x aurex-install-chrome

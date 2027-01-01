@@ -1,0 +1,7 @@
+# Copied to the ISO's package pool for offline bootloader installation.
+grub-pc
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+cryptsetup
+keyutils

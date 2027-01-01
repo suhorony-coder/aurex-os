@@ -1,0 +1,11 @@
+[Unit]
+Description=AUREX boot test (only active inside the test VM)
+After=lightdm.service
+
+[Service]
+Type=exec
+ExecCondition=/bin/grep -qx aurex-selftest /sys/class/dmi/id/product_serial
+ExecStart=/bin/bash /usr/lib/aurex/selftest.sh
+
+[Install]
+WantedBy=graphical.target

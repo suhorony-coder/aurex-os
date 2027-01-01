@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AUREX Control Center
+Exec=aurex-control-center
+Icon=preferences-system
+Categories=Settings;
+Terminal=false

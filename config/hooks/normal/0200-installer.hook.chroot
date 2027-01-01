@@ -1,0 +1,21 @@
+#!/bin/sh
+# Brand Debian's Calamares configuration and enforce safe defaults.
+# Fails the build if the expected files are not there.
+set -e
+s=/etc/calamares/settings.conf
+p=/etc/calamares/modules/partition.conf
+test -f "$s"
+test -f "$p"
+sed -i 's/^branding:.*/branding: aurex/; s/^prompt-install:.*/prompt-install: true/' "$s"
+grep -q '^branding: aurex' "$s"
+grep -q '^prompt-install:' "$s" || echo 'prompt-install: true' >> "$s"
+# No disk action is preselected; the person has to choose one.
+sed -i '/^initialPartitioningChoice:/d' "$p"
+echo 'initialPartitioningChoice: none' >> "$p"
+found=0
+for f in /usr/share/applications/*.desktop; do
+  grep -q '^Exec=.*\(calamares\|install-debian\)' "$f" || continue
+  sed -i '/^\(Name\|GenericName\|Comment\)\[/d; s/^Name=.*/Name=Install AUREX OS/; s/^GenericName=.*/GenericName=System installer/; s/^Comment=.*/Comment=Install AUREX OS to this computer/' "$f"
+  found=1
+done
+test $found = 1

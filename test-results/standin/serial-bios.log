@@ -1,0 +1,33 @@
+AUREX-SELFTEST START
+AUREX-SELFTEST PASS live-system
+AUREX-SELFTEST PASS lightdm-active
+AUREX-SELFTEST PASS process-xfce4-session
+AUREX-SELFTEST PASS process-xfwm4
+AUREX-SELFTEST PASS process-xfce4-panel
+AUREX-SELFTEST PASS process-xfdesktop
+AUREX-SELFTEST PASS panel-window
+AUREX-SELFTEST PASS desktop-window
+AUREX-SELFTEST SHOT desktop
+AUREX-SELFTEST PASS control-center-opens
+AUREX-SELFTEST INFO control-center-seconds 19
+AUREX-SELFTEST SHOT control-center
+AUREX-SELFTEST PASS installer-opens-with-aurex-branding
+AUREX-SELFTEST SHOT installer
+AUREX-SELFTEST PASS zram-swap
+AUREX-SELFTEST PASS firewall-active
+AUREX-SELFTEST PASS network-manager
+AUREX-SELFTEST INFO failed-units: 
+AUREX-SELFTEST INFO Startup finished in 20.403s (kernel) + 1min 14.622s (userspace) = 1min 35.025s 
+AUREX-SELFTEST INFO vm-idle-cpu-percent 1
+AUREX-SELFTEST INFO vm-memory-used-MiB 566
+Jan 01 05:48:30 vm adduser[699]: The group `netdev' does not exist.
+Jan 01 05:48:31 vm adduser[701]: The group `powerdev' does not exist.
+Jan 01 05:48:32 vm adduser[703]: The group `scanner' does not exist.
+Jan 01 05:48:33 vm adduser[705]: The group `bluetooth' does not exist.
+Jan 01 05:48:34 vm adduser[707]: The group `debian-tor' does not exist.
+Jan 01 05:48:36 vm sudo[729]: pam_env(sudo:session): Unable to open env file: /etc/default/locale
+Jan 01 05:48:36 vm sudo[731]: pam_env(sudo:session): Unable to open env file: /etc/default/locale
+Jan 01 05:49:02 vm login[930]: pam_env(login:session): Unable to open env file: /etc/default/locale
+Jan 01 05:49:06 vm lightdm[983]: pam_env(lightdm-autologin:session): Unable to open env file: /etc/default/locale
+Jan 01 05:51:15 vm kernel: I/O error, dev fd0, sector 0 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 0
+AUREX-SELFTEST DONE

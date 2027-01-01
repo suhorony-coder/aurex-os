@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Chrome (AUREX launcher)
+Exec=aurex-browser %U
+Icon=web-browser
+Categories=Network;WebBrowser;
+Terminal=false

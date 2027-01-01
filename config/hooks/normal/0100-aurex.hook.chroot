@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+chmod 755 /usr/bin/aurex-control-center /usr/bin/aurex-browser /usr/bin/aurex-install-chrome
+# Render wallpapers once at build time so the desktop never rasterises SVG.
+for f in /usr/share/backgrounds/aurex/*.svg; do
+  rsvg-convert -w 1920 -h 1080 "$f" -o "${f%.svg}.png"
+  rm "$f"
+done
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+systemctl enable ufw
+systemctl enable aurex-selftest.service

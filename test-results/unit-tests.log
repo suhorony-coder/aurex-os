@@ -1,0 +1,55 @@
+shell: OK
+python syntax: OK
+XML: OK
+test_declined (__main__.Chrome.test_declined) ... ok
+test_failures_never_set_default (__main__.Chrome.test_failures_never_set_default) ... ok
+test_success (__main__.Chrome.test_success) ... ok
+test_parsing (__main__.Verdict.test_parsing) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.099s
+
+OK
+dbus-daemon[3491]: [session uid=0 pid=3491] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+
+(test_control_center.py:3492): dbind-WARNING **: 13:53:54.737: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+test_accent_keeps_user_css (__main__.ControlCenter.test_accent_keeps_user_css) ... ok
+test_autostart_toggle (__main__.ControlCenter.test_autostart_toggle) ... ok
+test_colour_mode (__main__.ControlCenter.test_colour_mode) ... dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.Daemon' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.xfce.Xfconf' requested by ':1.3' (uid=0 pid=3504 comm="xfconf-query -c xsettings -p /Net/ThemeName")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.xfce.Xfconf'
+ok
+test_effect_profiles (__main__.ControlCenter.test_effect_profiles) ... ok
+test_every_window_switch (__main__.ControlCenter.test_every_window_switch) ... ok
+test_panel_size_and_opacity (__main__.ControlCenter.test_panel_size_and_opacity) ... ok
+test_wallpaper_all_workspaces (__main__.ControlCenter.test_wallpaper_all_workspaces) ... ok
+test_wallpaper_single_workspace (__main__.ControlCenter.test_wallpaper_single_workspace) ... ok
+test_window_builds_all_pages (__main__.ControlCenter.test_window_builds_all_pages) ... dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.UDisks2VolumeMonitor' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+
+(process:4122): GVFS-UDisks2-WARNING **: 13:53:55.621: Failed to connect to UDisks: Could not connect: No such file or directory
+
+(process:4122): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 13:53:55.621: monitor says it's not supported
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.UDisks2VolumeMonitor'
+
+(process:4122): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 13:53:55.623: monitor says it's not supported
+
+(test_control_center.py:3492): GVFS-RemoteVolumeMonitor-WARNING **: 13:53:55.623: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported
+dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.GoaVolumeMonitor' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.GoaVolumeMonitor'
+dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.GPhoto2VolumeMonitor' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.GPhoto2VolumeMonitor'
+dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.MTPVolumeMonitor' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.MTPVolumeMonitor'
+dbus-daemon[3491]: [session uid=0 pid=3491] Activating service name='org.gtk.vfs.AfcVolumeMonitor' requested by ':1.1' (uid=0 pid=3492 comm="/usr/bin/python3.12 -B tests/test_control_center.p")
+dbus-daemon[3491]: [session uid=0 pid=3491] Successfully activated service 'org.gtk.vfs.AfcVolumeMonitor'
+ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.173s
+
+OK
+A connection to the bus can't be made
+A connection to the bus can't be made
+
+(xfconfd:3509): xfconfd-WARNING **: 13:53:55.973: Name org.xfce.Xfconf lost on the message dbus, exiting.

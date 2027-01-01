@@ -1,0 +1,42 @@
+#!/bin/bash
+# Installs the official Google Chrome Stable package from Google and makes it
+# the default browser. Chrome is not shipped in the ISO.
+set -u
+URL=https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+
+finish() { echo "$2"; read -r -p "Press Enter to close." _ || true; exit "$1"; }
+installed() { dpkg-query -W -f='${Status}' google-chrome-stable 2>/dev/null | grep -q 'ok installed'; }
+
+[ "$(dpkg --print-architecture)" = amd64 ] || finish 1 "Google Chrome needs a 64-bit Intel or AMD system."
+
+if ! installed; then
+  echo "This downloads Google Chrome Stable from dl.google.com."
+  echo "Installing it means you accept Google's terms of service."
+  read -r -p "Continue? [y/N] " a || a=n
+  [[ $a == [yY] ]] || exit 0
+  d=$(mktemp -d) || finish 1 "Could not create a temporary folder."
+  trap 'rm -rf "$d"' EXIT
+  chmod 755 "$d"
+  deb="$d/google-chrome.deb"
+  curl -fL --proto '=https' --proto-redir '=https' -o "$deb" "$URL" ||
+    finish 1 "Download failed. Check the network connection."
+  [ "$(dpkg-deb -f "$deb" Package)" = google-chrome-stable ] ||
+    finish 1 "The downloaded file is not Google Chrome Stable. Nothing was installed."
+  # apt resolves dependencies; the package adds Google's repository for updates.
+  sudo sh -c 'apt-get update; apt-get install -y "$1"' sh "$deb" ||
+    finish 1 "Installation failed; see the messages above."
+  installed && command -v google-chrome-stable >/dev/null ||
+    finish 1 "Chrome is not installed correctly; see the messages above."
+fi
+
+ok=1
+xdg-settings set default-web-browser google-chrome.desktop || ok=0
+for t in x-scheme-handler/http x-scheme-handler/https text/html; do
+  xdg-mime default google-chrome.desktop "$t" || ok=0
+done
+# Give the dock launcher Chrome's own icon.
+for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/xfce4/panel/launcher-*/app.desktop; do
+  [ -f "$f" ] && grep -q '^Exec=aurex-browser' "$f" && sed -i 's/^Icon=.*/Icon=google-chrome/' "$f"
+done
+[ $ok = 1 ] || finish 1 "Chrome is installed, but could not be set as the default browser."
+finish 0 "Google Chrome is installed and is now your default browser."

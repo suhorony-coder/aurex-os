@@ -1,0 +1,28 @@
+---
+componentName: aurex
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+strings:
+    productName:         AUREX OS
+    shortProductName:    AUREX
+    version:             "0.2"
+    shortVersion:        "0.2"
+    versionedName:       AUREX OS 0.2
+    shortVersionedName:  AUREX 0.2
+    # Kept as "debian": Debian's signed Secure Boot GRUB expects this folder.
+    bootloaderEntryName: debian
+    productUrl:          https://www.debian.org/
+    supportUrl:          https://www.debian.org/support
+    knownIssuesUrl:      https://www.debian.org/releases/stable/
+    releaseNotesUrl:     https://www.debian.org/releases/stable/
+images:
+    productLogo:    "logo.svg"
+    productIcon:    "logo.svg"
+    productWelcome: "logo.svg"
+slideshow:    "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground:        "#0b1220"
+    SidebarText:              "#e2e8f0"
+    SidebarBackgroundCurrent: "#10b981"
+    SidebarTextCurrent:       "#03140f"

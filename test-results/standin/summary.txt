@@ -1,0 +1,50 @@
+== uefi: PASS
+START
+PASS live-system
+PASS lightdm-active
+PASS process-xfce4-session
+PASS process-xfwm4
+PASS process-xfce4-panel
+PASS process-xfdesktop
+PASS panel-window
+PASS desktop-window
+SHOT desktop
+PASS control-center-opens
+INFO control-center-seconds 17
+SHOT control-center
+PASS installer-opens-with-aurex-branding
+SHOT installer
+PASS zram-swap
+PASS firewall-active
+PASS network-manager
+INFO failed-units:
+INFO Startup finished in 19.539s (kernel) + 1min 12.621s (userspace) = 1min 32.161s
+INFO vm-idle-cpu-percent 1
+INFO vm-memory-used-MiB 552
+DONE
+PASS blank-disk-untouched
+== bios: PASS
+START
+PASS live-system
+PASS lightdm-active
+PASS process-xfce4-session
+PASS process-xfwm4
+PASS process-xfce4-panel
+PASS process-xfdesktop
+PASS panel-window
+PASS desktop-window
+SHOT desktop
+PASS control-center-opens
+INFO control-center-seconds 19
+SHOT control-center
+PASS installer-opens-with-aurex-branding
+SHOT installer
+PASS zram-swap
+PASS firewall-active
+PASS network-manager
+INFO failed-units:
+INFO Startup finished in 20.403s (kernel) + 1min 14.622s (userspace) = 1min 35.025s
+INFO vm-idle-cpu-percent 1
+INFO vm-memory-used-MiB 566
+DONE
+PASS blank-disk-untouched
