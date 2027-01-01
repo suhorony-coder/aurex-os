@@ -1,21 +1,58 @@
+
 #!/bin/sh
-# Brand Debian's Calamares configuration and enforce safe defaults.
-# Fails the build if the expected files are not there.
-set -e
+# Configure and brand the AUREX OS Calamares installer.
+set -eu
+
 s=/etc/calamares/settings.conf
 p=/etc/calamares/modules/partition.conf
-test -f "$s"
-test -f "$p"
-sed -i 's/^branding:.*/branding: aurex/; s/^prompt-install:.*/prompt-install: true/' "$s"
+
+# The Debian settings package supplies settings.conf.
+test -f "$s" || {
+    echo "ERROR: Calamares settings.conf is missing"
+    exit 1
+}
+
+# Debian Trixie does not ship partition.conf.
+# Create a safe configuration with no preselected disk action.
+mkdir -p /etc/calamares/modules
+if [ ! -f "$p" ]; then
+    cat > "$p" <<'EOF'
+---
+initialPartitioningChoice: none
+initialSwapChoice: none
+EOF
+fi
+
+# Apply AUREX branding.
+sed -i \
+    's/^branding:.*/branding: aurex/; s/^prompt-install:.*/prompt-install: true/' \
+    "$s"
+
 grep -q '^branding: aurex' "$s"
-grep -q '^prompt-install:' "$s" || echo 'prompt-install: true' >> "$s"
-# No disk action is preselected; the person has to choose one.
+
+if ! grep -q '^prompt-install:' "$s"; then
+    echo 'prompt-install: true' >> "$s"
+fi
+
+# Ensure no installation action is preselected.
 sed -i '/^initialPartitioningChoice:/d' "$p"
 echo 'initialPartitioningChoice: none' >> "$p"
+
 found=0
 for f in /usr/share/applications/*.desktop; do
-  grep -q '^Exec=.*\(calamares\|install-debian\)' "$f" || continue
-  sed -i '/^\(Name\|GenericName\|Comment\)\[/d; s/^Name=.*/Name=Install AUREX OS/; s/^GenericName=.*/GenericName=System installer/; s/^Comment=.*/Comment=Install AUREX OS to this computer/' "$f"
-  found=1
+    [ -f "$f" ] || continue
+    grep -q '^Exec=.*\(calamares\|install-debian\)' "$f" || continue
+
+    sed -i \
+        '/^\(Name\|GenericName\|Comment\)\[/d; s/^Name=.*/Name=Install AUREX OS/; s/^GenericName=.*/GenericName=System installer/; s/^Comment=.*/Comment=Install AUREX OS to this computer/' \
+        "$f"
+
+    found=1
 done
-test $found = 1
+
+test "$found" = 1 || {
+    echo "ERROR: No Calamares installer desktop entry found"
+    exit 1
+}
+
+echo "AUREX installer configuration completed successfully."
