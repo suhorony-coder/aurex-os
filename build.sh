@@ -17,7 +17,11 @@ apt-get update
 for list in config/package-lists/*; do
   mapfile -t pkgs < <(grep -vE '^[[:space:]]*(#|$)' "$list")
   for p in "${pkgs[@]}"; do
-    apt-cache policy "$p" | grep -qE 'Candidate: [0-9]' || { echo "Unknown package in $list: $p"; exit 1; }
+if ! apt-cache policy "$p" | grep -qE 'Candidate: [0-9]'; then
+  echo "Unknown package in $list: $p"
+  apt-cache policy "$p" || true
+  exit 1
+fi
   done
 done
 mapfile -t pkgs < <(grep -hvE '^[[:space:]]*(#|$)' config/package-lists/*.chroot)
