@@ -17,9 +17,10 @@ apt-get update
 for list in config/package-lists/*; do
   mapfile -t pkgs < <(grep -vE '^[[:space:]]*(#|$)' "$list")
   for p in "${pkgs[@]}"; do
-if ! apt-cache policy "$p" | grep -qE 'Candidate: [0-9]'; then
+policy="$(apt-cache policy "$p")"
+if ! grep -qE 'Candidate: [0-9]' <<< "$policy"; then
   echo "Unknown package in $list: $p"
-  apt-cache policy "$p" || true
+  printf '%s\n' "$policy"
   exit 1
 fi
   done
