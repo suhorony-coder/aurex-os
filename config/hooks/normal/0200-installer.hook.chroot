@@ -1,4 +1,3 @@
-
 #!/bin/sh
 # Configure and brand the AUREX OS Calamares installer.
 set -eu
