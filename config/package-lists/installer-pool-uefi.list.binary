@@ -1,0 +1,6 @@
+# Offline UEFI and Secure Boot installer packages
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+cryptsetup
+keyutils

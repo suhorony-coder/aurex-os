@@ -1,0 +1,4 @@
+# Offline BIOS installer packages
+grub-pc
+cryptsetup
+keyutils
