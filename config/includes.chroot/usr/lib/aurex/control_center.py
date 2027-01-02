@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AUREX Control Center. Every control writes to xfconf (persists across reboots)
+"""AUREX Settings. Every control writes to xfconf (persists across reboots)
 or launches an installed settings tool. No background process, no polling."""
 import os
 import shutil
@@ -10,6 +10,10 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import system_pages  # noqa: E402
 
 WALLPAPERS = "/usr/share/backgrounds/aurex"
 
@@ -25,13 +29,39 @@ def xset(channel, prop, kind, value):
                     "-s", str(value)], check=True)
 
 
-def set_rgba(panel, alpha):
+PANEL_COLOURS = {True: (0.11, 0.115, 0.135), False: (0.95, 0.955, 0.97)}
+
+
+def is_dark():
+    return "Dark" in xget("xsettings", "/Net/ThemeName", "Arc-Dark")
+
+
+def panel_alpha():
+    rgba = xget("xfce4-panel", "/panels/panel-1/background-rgba").split()
+    try:
+        return round(float(rgba[-1].replace(",", ".")) * 100)
+    except (IndexError, ValueError):
+        return 97
+
+
+def set_rgba(panel, alpha, dark=None):
     base = f"/panels/panel-{panel}"
     xset("xfce4-panel", base + "/background-style", "uint", 1)
     cmd = ["xfconf-query", "-c", "xfce4-panel", "-p", base + "/background-rgba", "-n"]
-    for v in (0.055, 0.075, 0.11, alpha):
+    for v in (*PANEL_COLOURS[is_dark() if dark is None else dark], alpha):
         cmd += ["-t", "double", "-s", str(v)]
     subprocess.run(cmd, check=True)
+
+
+def set_mode(mode):
+    """Light or dark for applications, window borders, icons and taskbar together."""
+    dark = mode == "dark"
+    xset("xsettings", "/Net/ThemeName", "string", "Arc-Dark" if dark else "Arc-Lighter")
+    xset("xsettings", "/Net/IconThemeName", "string",
+         "Papirus-Dark" if dark else "Papirus-Light")
+    xset("xfwm4", "/general/theme", "string", "AUREX-Dark" if dark else "AUREX-Light")
+    xset("xfce4-panel", "/panels/dark-mode", "bool", "true" if dark else "false")
+    set_rgba(1, panel_alpha() / 100, dark)
 
 
 def subdirs(paths, marker):
@@ -158,16 +188,34 @@ def set_wallpaper(path, workspace=None):
 
 class Page(Gtk.Box):
     def __init__(self, title):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
-        label = Gtk.Label(xalign=0)
-        label.set_markup(f"<span size='x-large' weight='bold'>{title}</span>")
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=24)
+        label = Gtk.Label(label=title, xalign=0)
+        label.get_style_context().add_class("page-title")
         self.pack_start(label, False, False, 4)
+        self.card = None
+
+    def section(self, title):
+        label = Gtk.Label(label=title, xalign=0)
+        label.get_style_context().add_class("section-title")
+        self.pack_start(label, False, False, 2)
+        self.card = None
+
+    def add_widget(self, widget):
+        """A widget that sits outside the cards."""
+        self.pack_start(widget, False, False, 0)
+        self.card = None
 
     def row(self, text, widget):
+        if self.card is None:
+            self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.card.get_style_context().add_class("card")
+            self.pack_start(self.card, False, False, 0)
         box = Gtk.Box(spacing=16)
-        box.pack_start(Gtk.Label(label=text, xalign=0), True, True, 0)
+        box.get_style_context().add_class("setting")
+        box.pack_start(Gtk.Label(label=text, xalign=0, wrap=True), True, True, 0)
+        widget.set_valign(Gtk.Align.CENTER)
         box.pack_end(widget, False, False, 0)
-        self.pack_start(box, False, False, 0)
+        self.card.pack_start(box, False, False, 0)
         return widget
 
     def switch(self, text, channel, prop, default="false"):
@@ -201,30 +249,23 @@ class Page(Gtk.Box):
 
 
 def appearance():
-    p = Page("Appearance")
+    p = Page("Colours and fonts")
     themes = subdirs(["/usr/share/themes", "~/.themes"], "gtk-3.0")
 
     def set_theme(name):
         xset("xsettings", "/Net/ThemeName", "string", name)
 
-    def set_mode(mode):
-        theme = "Arc-Dark" if mode == "dark" else "Arc-Lighter"
-        set_theme(theme)
-        xset("xfwm4", "/general/theme", "string", theme)
-        xset("xsettings", "/Net/IconThemeName", "string",
-             "Papirus-Dark" if mode == "dark" else "Papirus-Light")
-
-    current = xget("xsettings", "/Net/ThemeName", "Arc-Dark")
     p.combo("Colour mode", [("dark", "Dark"), ("light", "Light")],
-            "dark" if "Dark" in current else "light", set_mode)
+            "dark" if is_dark() else "light", set_mode)
+    current = xget("xsettings", "/Net/ThemeName", "Arc-Dark")
     p.combo("Application theme", [(t, t) for t in themes], current, set_theme)
     icons = subdirs(["/usr/share/icons", "~/.icons"], "index.theme")
     p.combo("Icon theme", [(t, t) for t in icons],
             xget("xsettings", "/Net/IconThemeName", "Papirus-Dark"),
             lambda v: xset("xsettings", "/Net/IconThemeName", "string", v))
     cursors = subdirs(["/usr/share/icons", "~/.icons"], "cursors")
-    p.combo("Cursor theme", [(t, t) for t in cursors],
-            xget("xsettings", "/Gtk/CursorThemeName", "Adwaita"),
+    cursor = xget("xsettings", "/Gtk/CursorThemeName") or "Adwaita"
+    p.combo("Cursor theme", [(t, t) for t in sorted({*cursors, cursor})], cursor,
             lambda v: xset("xsettings", "/Gtk/CursorThemeName", "string", v))
     font = Gtk.FontButton(font=xget("xsettings", "/Gtk/FontName", "Inter 10"))
     font.connect("font-set", lambda w: xset("xsettings", "/Gtk/FontName", "string", w.get_font()))
@@ -241,7 +282,7 @@ def appearance():
 
 
 def wallpaper():
-    p = Page("Wallpaper")
+    p = Page("Background")
     count = int(xget("xfwm4", "/general/workspace_count", "4") or 4)
     target = p.combo("Apply to", [("all", "All workspaces")] +
                      [(str(i), f"Workspace {i + 1}") for i in range(count)],
@@ -268,7 +309,7 @@ def wallpaper():
             b.add(Gtk.Image.new_from_pixbuf(thumb))
             b.connect("clicked", lambda _, f=path: apply(f))
             flow.add(b)
-    p.pack_start(flow, False, False, 0)
+    p.add_widget(flow)
 
     chooser = Gtk.FileChooserButton(title="Choose an image")
     images = Gtk.FileFilter()
@@ -291,41 +332,61 @@ def wallpaper():
     return p
 
 
+TASKBAR_LEFT = [2, 1, 3, 4]      # spacer, Start, apps, spacer
+
+
+def panel_ids():
+    return [int(x) for x in xget("xfce4-panel", "/panels/panel-1/plugin-ids").split("\n")
+            if x.strip().isdigit()]
+
+
+def set_panel_ids(ids):
+    cmd = ["xfconf-query", "-c", "xfce4-panel", "-p", "/panels/panel-1/plugin-ids",
+           "-n", "--force-array"]
+    for i in ids:
+        cmd += ["-t", "int", "-s", str(i)]
+    subprocess.run(cmd, check=True)
+
+
+def set_alignment(where):
+    """The first spacer expands to centre the icons; without that they sit on the left."""
+    xset("xfce4-panel", "/plugins/plugin-2/expand", "bool",
+         "true" if where == "centre" else "false")
+
+
+def set_workspace_switcher(show):
+    ids = [i for i in panel_ids() if i != 11]
+    if show:
+        ids.insert(ids.index(4) + 1, 11)
+    set_panel_ids(ids)
+
+
 def panels():
-    p = Page("Panel and dock")
-    for num, label in ((1, "Panel"), (2, "Dock")):
-        base = f"/panels/panel-{num}"
-        pos = xget("xfce4-panel", base + "/position", "p=6" if num == 1 else "p=10")
-        p.combo(f"{label} position", [("p=6", "Top"), ("p=10", "Bottom")],
-                pos.split(";")[0],
-                lambda v, b=base: xset("xfce4-panel", b + "/position", "string", v + ";x=0;y=0"))
-        p.scale(f"{label} size", 24, 64,
-                int(xget("xfce4-panel", base + "/size", "30" if num == 1 else "48")),
-                lambda v, b=base: xset("xfce4-panel", b + "/size", "uint", v))
-        rgba = xget("xfce4-panel", base + "/background-rgba").split()
-        try:
-            alpha = round(float(rgba[-1].replace(",", ".")) * 100)
-        except (IndexError, ValueError):
-            alpha = 85
-        p.scale(f"{label} opacity %", 40, 100, alpha,
-                lambda v, n=num: set_rgba(n, v / 100))
-    p.scale("Panel width %", 30, 100,
-            int(xget("xfce4-panel", "/panels/panel-1/length", "100").split(".")[0]),
-            lambda v: xset("xfce4-panel", "/panels/panel-1/length", "uint", v))
-    p.combo("Panel hiding", [("0", "Always visible"), ("1", "Hide when covered"),
-                             ("2", "Always hide")],
-            xget("xfce4-panel", "/panels/panel-1/autohide-behavior", "0"),
-            lambda v: xset("xfce4-panel", "/panels/panel-1/autohide-behavior", "uint", v))
-    p.combo("Dock hiding", [("0", "Always visible"), ("1", "Hide when covered"),
-                            ("2", "Always hide")],
-            xget("xfce4-panel", "/panels/panel-2/autohide-behavior", "1"),
-            lambda v: xset("xfce4-panel", "/panels/panel-2/autohide-behavior", "uint", v))
-    p.tool("Add panels and rearrange items", ["xfce4-panel", "--preferences"])
+    p = Page("Taskbar")
+    base = "/panels/panel-1"
+    p.combo("Icon alignment", [("centre", "Centre"), ("left", "Left")],
+            "centre" if xget("xfce4-panel", "/plugins/plugin-2/expand", "true") == "true"
+            else "left", set_alignment)
+    p.combo("Position", [("p=10", "Bottom"), ("p=6", "Top")],
+            xget("xfce4-panel", base + "/position", "p=10").split(";")[0],
+            lambda v: xset("xfce4-panel", base + "/position", "string", v + ";x=0;y=0"))
+    p.scale("Height", 32, 64, int(xget("xfce4-panel", base + "/size", "46")),
+            lambda v: xset("xfce4-panel", base + "/size", "uint", v))
+    p.scale("Opacity %", 60, 100, panel_alpha(), lambda v: set_rgba(1, v / 100))
+    p.combo("Hiding", [("0", "Always visible"), ("1", "Hide when covered"),
+                       ("2", "Always hide")],
+            xget("xfce4-panel", base + "/autohide-behavior", "0"),
+            lambda v: xset("xfce4-panel", base + "/autohide-behavior", "uint", v))
+    sw = Gtk.Switch(active=11 in panel_ids())
+    sw.connect("notify::active", lambda w, _: set_workspace_switcher(w.get_active()))
+    p.row("Workspace switcher", sw)
+    p.row("Pin or unpin apps", Gtk.Label(label="Right-click the icon on the taskbar"))
+    p.tool("All panel items", ["xfce4-panel", "--preferences"])
     return p
 
 
 def windows():
-    p = Page("Windows and workspaces")
+    p = Page("Windows")
     p.scale("Workspaces", 1, 8, int(xget("xfwm4", "/general/workspace_count", "4")),
             lambda v: xset("xfwm4", "/general/workspace_count", "int", v))
     p.switch("Snap windows to screen edges", "xfwm4", "/general/snap_to_border", "true")
@@ -354,52 +415,29 @@ def read_memory():
     return f"{used / 1048576:.2f} GiB used of {info['MemTotal'] / 1048576:.2f} GiB"
 
 
-def performance():
-    p = Page("Performance")
+def power_controls(p):
     composite = xget("xfwm4", "/general/use_compositing", "true")
     shadows = xget("xfwm4", "/general/show_frame_shadow", "true")
-    p.combo("Effects profile", [("quality", "Quality: transparency and shadows"),
-                                ("balanced", "Balanced: transparency, no shadows"),
-                                ("speed", "Performance: effects off")],
+    p.combo("Visual effects", [("quality", "Shadows and transparency"),
+                               ("balanced", "Transparency, no shadows"),
+                               ("speed", "All effects off")],
             next((k for k, v in EFFECTS.items() if v == (composite, shadows)), None),
             set_effects)
     if shutil.which("powerprofilesctl"):
-        listed = subprocess.run(["powerprofilesctl", "list"], capture_output=True, text=True).stdout
+        listed = system_pages.out("powerprofilesctl", "list")
         modes = [(k, n) for k, n in (("power-saver", "Battery saver"), ("balanced", "Balanced"),
                                      ("performance", "Performance")) if f"{k}:" in listed]
-        now = subprocess.run(["powerprofilesctl", "get"], capture_output=True, text=True).stdout.strip()
         if modes:
-            p.combo("Power profile", modes, now,
-                    lambda v: subprocess.run(["powerprofilesctl", "set", v], check=True))
+            combo = p.combo("Power profile", modes,
+                            system_pages.out("powerprofilesctl", "get").strip(),
+                            lambda v: system_pages.run(combo, "powerprofilesctl", "set", v))
     for key, label in (("blank-on-battery", "Blank screen on battery, minutes (0 = never)"),
                        ("blank-on-ac", "Blank screen when plugged in, minutes (0 = never)")):
         prop = "/xfce4-power-manager/" + key
         p.scale(label, 0, 60, int(xget("xfce4-power-manager", prop, "10")),
                 lambda v, k=prop: xset("xfce4-power-manager", k, "int", v))
-    p.switch("Compositing (transparency and shadows)", "xfwm4",
-             "/general/use_compositing", "true")
-    mem = Gtk.Label(label=read_memory())
-    p.row("Memory", mem)
-    load = Gtk.Label(label="%.2f" % os.getloadavg()[0])
-    p.row("Load (1 minute)", load)
-    refresh = Gtk.Button(label="Refresh")
-    refresh.connect("clicked", lambda _: (
-        mem.set_text(read_memory()), load.set_text("%.2f" % os.getloadavg()[0])))
-    p.row("Readings are taken on request only", refresh)
+    p.tool("Sleep, lid and brightness", ["xfce4-power-manager-settings"])
     p.tool("Task manager", ["xfce4-taskmanager"])
-    p.tool("Power, sleep and brightness", ["xfce4-power-manager-settings"])
-    return p
-
-
-def devices():
-    p = Page("Input and devices")
-    p.tool("Keyboard, layouts and shortcuts", ["xfce4-keyboard-settings"])
-    p.tool("Mouse and touchpad", ["xfce4-mouse-settings"])
-    p.tool("Displays", ["xfce4-display-settings"])
-    p.tool("Network", ["nm-connection-editor"])
-    p.tool("Bluetooth", ["blueman-manager"])
-    p.tool("Sound", ["pavucontrol"])
-    return p
 
 
 def startup():
@@ -414,34 +452,152 @@ def startup():
     return p
 
 
-PAGES = [("Appearance", appearance), ("Wallpaper", wallpaper), ("Panel and dock", panels),
-         ("Windows", windows), ("Performance", performance), ("Startup", startup),
-         ("Devices", devices)]
-
-
-def build_window():
-    win = Gtk.Window(title="AUREX Control Center")
-    win.set_default_size(860, 560)
+def tabs(title, pages):
+    """A category with a row of tabs. Each tab is built when first shown."""
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     stack = Gtk.Stack()
-    for title, factory in PAGES:
-        scroll = Gtk.ScrolledWindow()
-        scroll.add(factory())
-        stack.add_titled(scroll, title.lower().split()[0], title)
-    side = Gtk.StackSidebar(stack=stack)
+    module = sys.modules[__name__]
+    for name, factory in pages:
+        holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        holder.factory = lambda f=factory: f(module)
+        stack.add_titled(holder, name.lower(), name)
+    fill(stack.get_children()[0])
+    stack.connect("notify::visible-child", lambda s, _: fill(s.get_visible_child()))
+    switcher = Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.START, margin_start=24,
+                                 margin_top=16)
+    outer.pack_start(switcher, False, False, 0)
+    outer.pack_start(stack, True, True, 0)
+    return outer
+
+
+def fill(holder):
+    if holder is not None and not holder.get_children():
+        page = holder.factory()
+        holder.pack_start(page, True, True, 0)
+        holder.show_all()
+
+
+def personalization():
+    return tabs("Personalization", [("Colours", lambda _: appearance()),
+                                    ("Background", lambda _: wallpaper()),
+                                    ("Taskbar", lambda _: panels()),
+                                    ("Windows", lambda _: windows())])
+
+
+def category(name):
+    return lambda: getattr(system_pages, name)(sys.modules[__name__])
+
+
+# title, icon, builder, search words
+PAGES = [
+    ("System", "computer", category("system"), "storage power battery memory effects device"),
+    ("Display", "video-display", category("display"), "screen resolution refresh scale night light monitor"),
+    ("Sound", "audio-volume-high", category("sound"), "volume speaker microphone output input mute"),
+    ("Network & Internet", "network-workgroup", category("network"), "wifi wi-fi ethernet bluetooth dns"),
+    ("Personalization", "preferences-desktop-wallpaper", personalization,
+     "theme dark light accent wallpaper background taskbar window font icon cursor"),
+    ("Applications", "view-app-grid-symbolic", category("applications"),
+     "apps default browser chrome startup install remove software"),
+    ("Accounts", "system-users", category("accounts"), "user password lock"),
+    ("Time & Language", "preferences-system-time", category("language"), "clock date timezone keyboard"),
+    ("Accessibility", "preferences-desktop-accessibility", category("accessibility"),
+     "text size pointer contrast animations sticky keys"),
+    ("Privacy & Security", "security-high", category("privacy"), "firewall secure boot lock history"),
+    ("Updates", "system-software-update", category("updates"), "upgrade security packages"),
+    ("About AUREX OS", "help-about", category("about"), "version kernel hardware specifications"),
+]
+
+CSS = b"""
+.sidebar-area { border-right: 1px solid alpha(@theme_fg_color, 0.08); }
+.nav { background: transparent; }
+.nav row { border-radius: 8px; padding: 7px 10px; margin: 1px 8px; }
+.nav row:selected { background-color: alpha(@theme_fg_color, 0.10); color: @theme_fg_color;
+  box-shadow: inset 3px 0 0 @theme_selected_bg_color; }
+.nav row:selected label, .nav row:selected image { color: @theme_fg_color; }
+.page-title { font-size: 21px; font-weight: 600; }
+.section-title { font-weight: 600; margin-top: 10px; }
+.card { background-color: @theme_base_color; border-radius: 10px;
+  border: 1px solid alpha(@theme_fg_color, 0.09); }
+.card row { background: transparent; }
+.setting { padding: 11px 16px; min-height: 30px;
+  border-bottom: 1px solid alpha(@theme_fg_color, 0.06); }
+.setting:last-child { border-bottom: none; }
+"""
+
+
+def build_window(start=None):
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    win = Gtk.Window(title="AUREX Settings", icon_name="aurex-logo")
+    win.set_default_size(960, 620)
+    stack = Gtk.Stack()
+    nav = Gtk.ListBox()
+    nav.get_style_context().add_class("nav")
+    for title, icon, factory, words in PAGES:
+        key = title.lower().split()[0]
+        holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        holder.factory = factory
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.add(holder)
+        stack.add_titled(scroll, key, title)
+        line = Gtk.Box(spacing=12)
+        image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+        image.set_pixel_size(20)
+        line.pack_start(image, False, False, 0)
+        line.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
+        row = Gtk.ListBoxRow()
+        row.key, row.holder, row.words = key, holder, f"{title} {words}".lower()
+        row.add(line)
+        nav.add(row)
+
+    def show(_, row):
+        if row is not None:
+            try:
+                fill(row.holder)
+            except Exception as e:  # keep the window usable and say what failed
+                row.holder.pack_start(Gtk.Label(label=f"This page could not load: {e}",
+                                                wrap=True, margin=24), False, False, 0)
+                row.holder.show_all()
+            stack.set_visible_child_name(row.key)
+
+    nav.connect("row-selected", show)
+    search = Gtk.SearchEntry(placeholder_text="Find a setting", margin=10)
+    nav.set_filter_func(lambda r: all(w in r.words for w in search.get_text().lower().split()))
+    search.connect("search-changed", lambda _: nav.invalidate_filter())
+    search.connect("activate", lambda _: nav.select_row(next(
+        (r for r in nav.get_children() if r.get_child_visible()), None)))
+    side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    side.get_style_context().add_class("sidebar-area")
+    side.set_size_request(230, -1)
+    side.pack_start(search, False, False, 0)
+    scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+    scroll.add(nav)
+    side.pack_start(scroll, True, True, 0)
     box = Gtk.Box()
     box.pack_start(side, False, False, 0)
     box.pack_start(stack, True, True, 0)
     win.add(box)
+    rows = nav.get_children()
+    chosen = next((r for r in rows if r.key == start), rows[0])
+    box.show_all()
+    nav.select_row(chosen)
     return win
 
 
 def main():
+    # Name and class must match the .desktop file so the taskbar groups the window.
     GLib.set_prgname("aurex-control-center")
-    win = build_window()
+    Gdk.set_program_class("aurex-control-center")
+    wanted = sys.argv[1] if len(sys.argv) > 1 else None
+    win = build_window(wanted.split("/")[0] if wanted else None)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
-    if len(sys.argv) > 1:
-        win.get_child().get_children()[1].set_visible_child_name(sys.argv[1])
+    if wanted and "/" in wanted:  # e.g. personalization/taskbar
+        stack = win.get_child().get_children()[1].get_visible_child()
+        inner = stack.get_child().get_child().get_children()[0].get_children()[1]
+        inner.set_visible_child_name(wanted.split("/")[1])
     Gtk.main()
 
 

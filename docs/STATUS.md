@@ -1,12 +1,14 @@
-# Status (0.2, 2027-01-01)
+# Status (0.3, 2027-01-01)
 
-**No Debian ISO has been built.** The development workspace cannot reach Debian's servers.
+**No Debian ISO has been built.** 0.3 redesigns the desktop; details, measurements and limits are
+in REDESIGN-0.3.md. Evidence is in `test-results/0.3/` (Ubuntu 26.04 stand-in, not Debian).
+The table below was written for 0.2; for the desktop and Settings, REDESIGN-0.3.md replaces it.
 
 Evidence levels:
 - **Unit**: automated tests on Ubuntu 24.04 in a virtual display.
 - **Stand-in VM**: BIOS and UEFI boot of a minimal Ubuntu image carrying AUREX's files and
-  hooks (XFCE 4.18, simplified installer settings, no LibreOffice). Evidence in
-  `test-results/standin/`. This tests AUREX's files and the test harness, **not** the Debian ISO.
+  hooks (XFCE 4.18 then, simplified installer settings, no LibreOffice). Evidence in
+  `test-results/0.3/`. This tests AUREX's files and the test harness, **not** the Debian ISO.
 
 | Component | Function | Implementation | Test | Result | Limitations |
 |---|---|---|---|---|---|

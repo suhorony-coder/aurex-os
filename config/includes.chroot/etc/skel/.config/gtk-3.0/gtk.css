@@ -1,0 +1,8 @@
+/* AUREX shape and spacing on top of the Arc theme. Flat colours, no blur. */
+button { border-radius: 6px; }
+entry, spinbutton { border-radius: 6px; }
+menu, .menu, popover, popover.background { border-radius: 8px; }
+menuitem { border-radius: 4px; }
+tooltip, tooltip.background { border-radius: 6px; }
+decoration { border-radius: 9px 9px 0 0; }
+.xfce4-panel button { border-radius: 6px; margin: 3px 1px; border: none; }

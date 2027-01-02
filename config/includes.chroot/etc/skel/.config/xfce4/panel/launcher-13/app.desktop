@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Writer
-Exec=libreoffice --writer
-Icon=libreoffice-writer
-Categories=System;
-Terminal=false

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Software
-Exec=synaptic-pkexec
-Icon=system-software-install
-Categories=System;
-Terminal=false

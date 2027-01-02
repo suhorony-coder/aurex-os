@@ -34,9 +34,10 @@ xdg-settings set default-web-browser google-chrome.desktop || ok=0
 for t in x-scheme-handler/http x-scheme-handler/https text/html; do
   xdg-mime default google-chrome.desktop "$t" || ok=0
 done
-# Give the dock launcher Chrome's own icon.
-for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/xfce4/panel/launcher-*/app.desktop; do
-  [ -f "$f" ] && grep -q '^Exec=aurex-browser' "$f" && sed -i 's/^Icon=.*/Icon=google-chrome/' "$f"
+# Pin real Chrome in place of the installer shortcut on the taskbar.
+for f in "${XDG_CONFIG_HOME:-$HOME/.config}"/xfce4/panel/docklike-*.rc; do
+  [ -f "$f" ] && grep -q 'aurex-browser;' "$f" &&
+    sed -i '/^pinned=/s/aurex-browser;/google-chrome;/' "$f" && { xfce4-panel -r >/dev/null 2>&1 || true; }
 done
 [ $ok = 1 ] || finish 1 "Chrome is installed, but could not be set as the default browser."
 finish 0 "Google Chrome is installed and is now your default browser."

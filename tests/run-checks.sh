@@ -13,9 +13,10 @@ echo "shell: OK"
 "$PY" -B -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' $I/usr/lib/aurex/*.py tests/*.py
 echo "python syntax: OK"
 "$PY" -B -c 'import sys,xml.dom.minidom as m; [m.parse(f) for f in sys.argv[1:]]' \
-  $I/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/*.xml $I/usr/share/backgrounds/aurex/*.svg $I/etc/calamares/branding/aurex/logo.svg
+  $I/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/*.xml $I/usr/share/backgrounds/aurex/*.svg $I/etc/calamares/branding/aurex/logo.svg $I/usr/share/icons/hicolor/scalable/apps/aurex-logo.svg
 echo "XML: OK"
 "$PY" -B tests/test_scripts.py -v
+"$PY" -B tests/test_parsers.py -v
 home=$(mktemp -d); trap 'rm -rf "$home"' EXIT
 cp -a $I/etc/skel/. "$home/"
 env HOME="$home" XDG_CONFIG_HOME="$home/.config" PYTHONWARNINGS=ignore \

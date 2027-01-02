@@ -26,13 +26,14 @@ def install(curl="true", package="google-chrome-stable", sudo="ok", answer="y\n\
             "google-chrome-stable": "true",
             "xdg-settings": f"echo default >> {t}/log",
             "xdg-mime": f"echo $3 >> {t}/log",
+            "xfce4-panel": "true",
         }
         for name, body in stubs.items():
             (t / name).write_text(f"#!/bin/sh\n{body}\n")
             (t / name).chmod(0o755)
-        launcher = t / "cfg/xfce4/panel/launcher-12/app.desktop"
+        launcher = t / "cfg/xfce4/panel/docklike-3.rc"
         launcher.parent.mkdir(parents=True)
-        launcher.write_text("Exec=aurex-browser\nIcon=web-browser\n")
+        launcher.write_text("[user]\npinned=thunar;aurex-browser;\n")
         r = subprocess.run(["bash", str(SCRIPT)], input=answer, text=True, capture_output=True,
                            env={"PATH": f"{t}:{os.environ['PATH']}", "HOME": str(t),
                                 "XDG_CONFIG_HOME": str(t / "cfg")})
@@ -45,7 +46,7 @@ class Chrome(unittest.TestCase):
         r, log, launcher = install()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("x-scheme-handler/https", log)
-        self.assertIn("Icon=google-chrome", launcher)
+        self.assertIn("pinned=thunar;google-chrome;", launcher)
 
     def test_failures_never_set_default(self):
         for kwargs in ({"curl": "exit 22"}, {"package": "chromium"}, {"sudo": "fail"}):

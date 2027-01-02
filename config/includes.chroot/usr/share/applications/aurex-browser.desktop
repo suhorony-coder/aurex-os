@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Chrome (AUREX launcher)
+Name=Google Chrome (install)
 Exec=aurex-browser %U
 Icon=web-browser
 Categories=Network;WebBrowser;

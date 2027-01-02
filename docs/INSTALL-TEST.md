@@ -8,7 +8,7 @@ Run once with BIOS, once with UEFI (VirtualBox: Settings, System, Enable EFI):
 3. Choose Erase disk. Confirm the summary and the final "Install now" warning appear.
 4. Finish, remove the ISO, reboot.
 5. Check: it boots; your new user can log in; the desktop matches the live one;
-   `sudo ufw status` is active; Control Center settings survive a reboot.
+   `sudo ufw status` is active; AUREX Settings changes survive a reboot.
 
 Also try once with Secure Boot on (UEFI). Then test suspend, Wi-Fi, sound and brightness
 on the HP ProBook from the live USB before installing there.

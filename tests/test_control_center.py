@@ -25,7 +25,7 @@ class ControlCenter(unittest.TestCase):
 
     def test_window_builds_all_pages(self):
         win = cc.build_window()
-        stack = next(find(win, Gtk.Stack))
+        stack = win.get_child().get_children()[1]
         self.assertEqual(len(stack.get_children()), len(cc.PAGES))
 
     def test_colour_mode(self):
@@ -33,7 +33,7 @@ class ControlCenter(unittest.TestCase):
         mode.set_active_id("dark")
         mode.set_active_id("light")
         self.assertEqual(cc.xget("xsettings", "/Net/ThemeName"), "Arc-Lighter")
-        self.assertEqual(cc.xget("xfwm4", "/general/theme"), "Arc-Lighter")
+        self.assertEqual(cc.xget("xfwm4", "/general/theme"), "AUREX-Light")
         mode.set_active_id("dark")
         self.assertEqual(cc.xget("xsettings", "/Net/ThemeName"), "Arc-Dark")
 
@@ -48,12 +48,43 @@ class ControlCenter(unittest.TestCase):
         sw.set_active(True)
         self.assertEqual(cc.xget("xfwm4", "/general/snap_to_border"), "true")
 
-    def test_panel_size_and_opacity(self):
+    def test_taskbar_height_and_opacity(self):
         scales = list(find(self.page(cc.panels), Gtk.Scale))
-        scales[0].set_value(36)
+        scales[0].set_value(40)
         scales[1].set_value(70)
-        self.assertEqual(cc.xget("xfce4-panel", "/panels/panel-1/size"), "36")
+        self.assertEqual(cc.xget("xfce4-panel", "/panels/panel-1/size"), "40")
         self.assertIn("0.7", cc.xget("xfce4-panel", "/panels/panel-1/background-rgba"))
+
+    def test_single_panel(self):
+        self.assertEqual(cc.xget("xfce4-panel", "/panels").split()[-1], "1")
+
+    def test_alignment_and_workspace_switcher(self):
+        cc.set_alignment("left")
+        self.assertEqual(cc.xget("xfce4-panel", "/plugins/plugin-2/expand"), "false")
+        cc.set_alignment("centre")
+        before = cc.panel_ids()
+        cc.set_workspace_switcher(True)
+        self.assertEqual(cc.panel_ids()[cc.panel_ids().index(4) + 1], 11)
+        cc.set_workspace_switcher(False)
+        self.assertEqual(cc.panel_ids(), before)
+
+    def test_light_mode_taskbar(self):
+        cc.set_mode("light")
+        self.assertIn("0.95", cc.xget("xfce4-panel", "/panels/panel-1/background-rgba"))
+        cc.set_mode("dark")
+        self.assertIn("0.11", cc.xget("xfce4-panel", "/panels/panel-1/background-rgba"))
+
+    def test_every_category_opens(self):
+        win = cc.build_window()
+        box = win.get_child()
+        nav = box.get_children()[0].get_children()[1].get_child()
+        if not isinstance(nav, Gtk.ListBox):
+            nav = nav.get_child()
+        for row in nav.get_children():
+            nav.select_row(row)
+            texts = [x.get_text() for x in find(row.holder, Gtk.Label)]
+            self.assertTrue(texts, row.key)
+            self.assertFalse([x for x in texts if "could not load" in x], (row.key, texts))
 
     def test_accent_keeps_user_css(self):
         os.makedirs(os.path.dirname(cc.gtk_css()), exist_ok=True)

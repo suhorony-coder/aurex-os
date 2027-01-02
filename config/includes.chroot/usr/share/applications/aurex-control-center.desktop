@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=AUREX Control Center
+Name=AUREX Settings
 Exec=aurex-control-center
 Icon=preferences-system
+StartupWMClass=aurex-control-center
 Categories=Settings;
 Terminal=false

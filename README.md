@@ -1,8 +1,8 @@
-# AUREX OS 0.2
+# AUREX OS 0.3
 Extraordinary Experience. Ordinary Hardware.
 
 Build kit for a Debian 13 live and installable ISO. **The Debian ISO has not been built yet**;
-see docs/STATUS.md for exactly what has and has not been tested.
+see docs/STATUS.md and docs/REDESIGN-0.3.md for what has and has not been tested.
 
 ## Get the ISO using only a browser
 1. Create a free GitHub account and a new **public** repository.

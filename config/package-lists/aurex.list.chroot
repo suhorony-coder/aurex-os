@@ -33,6 +33,7 @@ thunar-archive-plugin
 gvfs-backends
 xfce4-terminal
 xfce4-whiskermenu-plugin
+xfce4-docklike-plugin
 xfce4-pulseaudio-plugin
 xfce4-power-manager
 xfce4-power-manager-plugins
@@ -70,7 +71,11 @@ galculator
 gsimplecal
 synaptic
 gparted
-# AUREX Control Center
+# AUREX Settings
+redshift
+pulseaudio-utils
+pciutils
+xdotool
 power-profiles-daemon
 x11-utils
 xdg-utils

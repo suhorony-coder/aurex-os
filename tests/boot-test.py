@@ -100,7 +100,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("iso", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("test-results"))
-    ap.add_argument("--timeout", type=int, default=1500)
+    ap.add_argument("--timeout", type=int, default=2400)
     ap.add_argument("--modes", default="bios,uefi")
     a = ap.parse_args()
     if not a.iso.is_file():

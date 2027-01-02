@@ -13,6 +13,7 @@ wait_for() { # seconds command...
   until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done
 }
 
+SETTLE=180
 say "START"
 check live-system grep -qw boot=live /proc/cmdline
 give_up() { # failed check name: print why, then stop
@@ -44,18 +45,80 @@ window() { as_user xwininfo -root -tree | grep -qiE "$1"; }
 
 check panel-window wait_for 300 window 'xfce4-panel'
 check desktop-window wait_for 300 window 'xfdesktop|"Desktop"'
-sleep 30
+# Idle measurement, before the test opens anything: settle, then sample for 60 s.
+sleep "$SETTLE"
+cpu() { read -r _ u n s i w q sq _ </proc/stat; echo "$((u+n+s+i+w+q+sq)) $((i+w))"; }
+read -r t1 i1 <<<"$(cpu)"
+top_out=$(top -b -d 60 -n 2 -o %CPU -w 160)
+read -r t2 i2 <<<"$(cpu)"
+say "INFO idle-method settle=${SETTLE}s sample=60s after desktop appeared"
+say "INFO boot: $(systemd-analyze 2>/dev/null | head -1)"
+say "INFO idle-cpu-percent $(awk -v t=$((t2-t1)) -v i=$((i2-i1)) 'BEGIN{printf "%.1f", 100*(t-i)/t}')"
+say "INFO idle-memory-used-MiB $(awk '/^MemTotal/{t=$2}/^MemAvailable/{a=$2}END{printf "%d",(t-a)/1024}' /proc/meminfo)"
+say "INFO idle-processes $(ps -e --no-headers | wc -l)"
+echo "--- top CPU during the sample"; awk '/^top -/{f++} f==2' <<<"$top_out" | sed -n '7,16p'
+echo "--- top resident memory (KiB)"; ps -eo rss,comm --sort=-rss | head -16
 say "SHOT desktop"; sleep 15
 
-start=$SECONDS
-as_user aurex-control-center >/dev/null 2>&1 &
-if wait_for 240 window '"AUREX Control Center"'; then
-  say "PASS control-center-opens"; say "INFO control-center-seconds $((SECONDS - start))"
-  sleep 10; say "SHOT control-center"; sleep 15
+check single-panel sh -c "[ \$(pgrep -u aurex -x xfce4-panel | wc -l) = 1 ]"
+check one-panel-configured test "$(as_user xfconf-query -c xfce4-panel -p /panels | grep -cE '^[0-9]+$')" = 1
+check taskbar-plugin pgrep -u aurex -f 'docklike'
+check window-theme test -f /usr/share/themes/AUREX-Dark/xfwm4/themerc
+
+menu() { as_user xdotool search --onlyvisible --name '^Whisker Menu$'; }
+as_user xfce4-popup-whiskermenu
+if wait_for 90 menu; then
+  say "PASS launcher-opens"; sleep 8; as_user xdotool type --delay 300 "term"; sleep 8; say "SHOT launcher"; sleep 15
 else
-  say "FAIL control-center-opens"
+  say "FAIL launcher-opens"; as_user xwininfo -root -tree | head -60
+fi
+as_user xdotool key Escape Escape; sleep 5
+
+read -r width height <<<"$(as_user xdotool getdisplaygeometry)"
+as_user xdotool mousemove $((width - 45)) $((height - 22)) click 1
+if wait_for 60 pgrep -u aurex -x gsimplecal; then
+  say "PASS clock-opens-calendar"; sleep 8; say "SHOT calendar"; sleep 15
+else
+  say "FAIL clock-opens-calendar"
+fi
+pkill -x gsimplecal
+as_user xdotool mousemove 400 300   # move off the clock so its tooltip closes
+
+opens() { # name window-pattern command...
+  local name=$1 pattern=$2 start=$SECONDS; shift 2
+  as_user "$@" >/dev/null 2>&1 &
+  if wait_for 240 as_user xdotool search --onlyvisible --name "$pattern"; then
+    say "PASS $name"; say "INFO $name-seconds $((SECONDS - start))"; return 0
+  fi
+  say "FAIL $name"; return 1
+}
+
+opens file-manager-opens ' - Thunar$' thunar && { sleep 10; say "SHOT files"; sleep 12; }
+as_user thunar -q
+opens terminal-opens 'Terminal|aurex@' xfce4-terminal --disable-server && sleep 5
+pkill -u aurex -f xfce4-terminal
+
+if opens control-center-opens '^AUREX Settings$' aurex-control-center; then
+  sleep 8; say "SHOT control-center"; sleep 12
+fi
+pkill -f control_center.py; sleep 4
+
+for page in system personalization/colours sound network about; do
+  short=${page%%/*}
+  if opens "settings-$short" '^AUREX Settings$' aurex-control-center "$page"; then
+    check "settings-$short-groups-on-taskbar" as_user xdotool search --onlyvisible --class '^aurex-control-center$'
+    sleep 12; say "SHOT settings-$short"; sleep 15
+  fi
+  pkill -f control_center.py; sleep 4
+done
+check sound-device sh -c "runuser -u aurex -- env XDG_RUNTIME_DIR=/run/user/$(id -u aurex) pactl get-default-sink"
+
+as_user python3 -B -c 'import sys; sys.path.insert(0,"/usr/lib/aurex"); import control_center as c; c.set_mode("light")'
+if opens light-mode '^AUREX Settings$' aurex-control-center personalization/taskbar; then
+  sleep 12; say "SHOT light"; sleep 15
 fi
 pkill -f control_center.py
+as_user python3 -B -c 'import sys; sys.path.insert(0,"/usr/lib/aurex"); import control_center as c; c.set_mode("dark")'
 
 env "${senv[@]}" HOME=/root calamares >/tmp/calamares.log 2>&1 &
 if wait_for 300 window 'AUREX OS Installer'; then
@@ -71,11 +134,5 @@ check network-manager systemctl is-active NetworkManager
 
 say "INFO failed-units: $(systemctl --failed --no-legend --plain | awk '{print $1}' | tr '\n' ' ')"
 say "INFO $(systemd-analyze 2>/dev/null | head -1)"
-sleep 60
-read -r _ u n s i w q sq _ </proc/stat; t1=$((u+n+s+i+w+q+sq)); i1=$((i+w))
-sleep 30
-read -r _ u n s i w q sq _ </proc/stat; t2=$((u+n+s+i+w+q+sq)); i2=$((i+w))
-say "INFO vm-idle-cpu-percent $((100 - 100 * (i2 - i1) / (t2 - t1)))"
-say "INFO vm-memory-used-MiB $(free -m | awk '/^Mem:/{print $2-$7}')"
 journalctl -b -p err --no-pager | tail -40
 say "DONE"

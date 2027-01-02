@@ -5,10 +5,10 @@ welcomeExpandingLogo: false
 strings:
     productName:         AUREX OS
     shortProductName:    AUREX
-    version:             "0.2"
-    shortVersion:        "0.2"
-    versionedName:       AUREX OS 0.2
-    shortVersionedName:  AUREX 0.2
+    version:             "0.3"
+    shortVersion:        "0.3"
+    versionedName:       AUREX OS 0.3
+    shortVersionedName:  AUREX 0.3
     # Kept as "debian": Debian's signed Secure Boot GRUB expects this folder.
     bootloaderEntryName: debian
     productUrl:          https://www.debian.org/

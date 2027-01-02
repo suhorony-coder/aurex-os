@@ -10,6 +10,6 @@ lb config noauto \
   --uefi-secure-boot auto \
   --debian-installer none \
   --iso-volume AUREX_OS \
-  --iso-application "AUREX OS 0.2" \
+  --iso-application "AUREX OS 0.3" \
   --bootappend-live "boot=live components quiet splash username=aurex hostname=aurex" \
   "$@"
